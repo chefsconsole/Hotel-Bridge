@@ -9,7 +9,7 @@
  * RESEND_API_KEY and EMAIL_FROM. Outside production, real sending also
  * needs EMAIL_ALLOW_NONPROD=1, so test data never emails real hotels.
  * ------------------------------------------------------------------ */
-import { desc } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { schema, type Executor } from '@/lib/db';
 import { isProduction, OFFICE_ADDRESS_LINE } from '@/lib/config';
 
@@ -132,6 +132,34 @@ export function toHtml(text: string): string {
 
 export async function recentEmails(db: Executor, limit = 100) {
   return db.select().from(schema.outboundEmails).orderBy(desc(schema.outboundEmails.createdAt)).limit(limit);
+}
+
+/* The log grows with every message the system sends, so the page filters it.
+ * "Did that batch actually go out?" is the question it has to answer fast. */
+export type EmailFilter = { q?: string; status?: string; kind?: string; limit?: number };
+
+export async function listEmails(db: Executor, filter: EmailFilter = {}) {
+  const e = schema.outboundEmails;
+  const term = filter.q?.trim();
+  return db.select().from(e).where(and(
+    filter.status && filter.status !== 'all' ? eq(e.status, filter.status) : undefined,
+    filter.kind ? eq(e.kind, filter.kind) : undefined,
+    term ? sql`(${e.toEmail} ilike ${'%' + term + '%'} or coalesce(${e.toName}, '') ilike ${'%' + term + '%'} or ${e.subject} ilike ${'%' + term + '%'})` : undefined,
+  )).orderBy(desc(e.createdAt)).limit(filter.limit ?? 200);
+}
+
+export async function countEmails(db: Executor, filter: EmailFilter = {}): Promise<number> {
+  return (await listEmails(db, { ...filter, limit: 100_000 })).length;
+}
+
+/** Kinds and statuses present, with counts, for the filters. */
+export async function emailFacets(db: Executor) {
+  const e = schema.outboundEmails;
+  const [kinds, statuses] = await Promise.all([
+    db.select({ v: e.kind, n: sql<number>`count(*)::int` }).from(e).groupBy(e.kind).orderBy(asc(e.kind)),
+    db.select({ v: e.status, n: sql<number>`count(*)::int` }).from(e).groupBy(e.status).orderBy(asc(e.status)),
+  ]);
+  return { kinds, statuses };
 }
 
 /** The site's own address, for absolute links in email. */
