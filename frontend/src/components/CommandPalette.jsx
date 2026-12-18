@@ -2,12 +2,14 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Search, LayoutDashboard, Building2, Users, Calendar,
-  DollarSign, Bot, Plus, LogOut, Sparkles, ArrowRight, Command, Inbox, ListTodo
+  DollarSign, Bot, Plus, LogOut, Sparkles, ArrowRight, Command, Inbox, ListTodo, Globe2, Plane
 } from 'lucide-react';
 
 const COMMANDS = [
   { id: 'dash', label: 'Go to Dashboard', icon: LayoutDashboard, path: '/crm', group: 'Navigation', keywords: 'home overview metrics' },
   { id: 'leads', label: 'Open Leads inbox', icon: Inbox, path: '/crm/leads', group: 'Navigation', keywords: 'inquiries contact newsletter messages' },
+  { id: 'enquiries', label: 'Open Europe hotel enquiries', icon: Globe2, path: '/crm/enquiries', group: 'Navigation', keywords: 'europe hotels enquiry HB-EU rates follow up' },
+  { id: 'japan', label: 'Open Japan tracker', icon: Plane, path: '/crm/japan', group: 'Navigation', keywords: 'japan dmc agents HB-JP HB-JA quotes' },
   { id: 'tasks', label: 'Open Tasks', icon: ListTodo, path: '/crm/tasks', group: 'Navigation', keywords: 'todo follow-up reminders' },
   { id: 'hotels', label: 'View Hotels', icon: Building2, path: '/crm/hotels', group: 'Navigation', keywords: 'properties' },
   { id: 'operators', label: 'View Operators', icon: Users, path: '/crm/operators', group: 'Navigation', keywords: 'dmc tour' },

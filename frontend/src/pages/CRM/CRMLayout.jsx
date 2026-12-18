@@ -3,16 +3,19 @@ import { useEffect, useState } from 'react';
 import {
   LayoutDashboard, Building2, Users, Calendar, DollarSign, Bot,
   LogOut, Menu, X, Search, Bell, ChevronLeft, ChevronRight, Sparkles,
-  Inbox, ListTodo
+  Inbox, ListTodo, Globe2, Plane
 } from 'lucide-react';
 import { getLeads } from '../../lib/leadsStore';
 import { getTasks, isOverdue, isDueToday } from '../../lib/tasksStore';
+import { followUpsDue } from '../../lib/enquiriesStore';
 import { CommandPalette, useCommandPalette } from '../../components/CommandPalette';
 
 const baseMenuItems = [
   { name: 'Dashboard', path: '/crm', icon: LayoutDashboard, exact: true },
   { name: 'Leads', path: '/crm/leads', icon: Inbox, badgeKey: 'newLeads' },
   { name: 'Tasks', path: '/crm/tasks', icon: ListTodo, badgeKey: 'todayTasks' },
+  { name: 'Europe Enquiries', path: '/crm/enquiries', icon: Globe2, badgeKey: 'euFollowUps' },
+  { name: 'Japan Tracker', path: '/crm/japan', icon: Plane, badgeKey: 'jpFollowUps' },
   { name: 'Hotels', path: '/crm/hotels', icon: Building2 },
   { name: 'Operators', path: '/crm/operators', icon: Users },
   { name: 'Bookings', path: '/crm/bookings', icon: Calendar },
@@ -51,7 +54,10 @@ export const CRMLayout = () => {
   const newLeadsCount = getLeads().filter((l) => l.status === 'new').length;
   const tasks = getTasks();
   const todayTasksCount = tasks.filter((t) => isOverdue(t) || isDueToday(t)).length;
+  const enquiryDue = followUpsDue();
   const menuItems = baseMenuItems.map((m) => {
+    if (m.badgeKey === 'euFollowUps' && enquiryDue.europe > 0) return { ...m, badge: String(enquiryDue.europe) };
+    if (m.badgeKey === 'jpFollowUps' && enquiryDue.japan > 0) return { ...m, badge: String(enquiryDue.japan) };
     if (m.badgeKey === 'newLeads' && newLeadsCount > 0) return { ...m, badge: String(newLeadsCount) };
     if (m.badgeKey === 'todayTasks' && todayTasksCount > 0) return { ...m, badge: String(todayTasksCount) };
     return m;
