@@ -9,6 +9,7 @@ import {
   Legend, ResponsiveContainer, Area, AreaChart, Cell
 } from 'recharts';
 import { dashboardAPI, bookingsAPI } from '../../services/api';
+import ChaseToday from './ChaseToday';
 
 /* ── Animated counter ───────────────────────────── */
 function CountUp({ end, prefix = '', suffix = '', duration = 1500 }) {
@@ -268,6 +269,9 @@ export const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* ── Enquiry follow-ups ─────────────────── */}
+      <ChaseToday />
 
       {/* ── Stat cards ─────────────────────────── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 stagger">

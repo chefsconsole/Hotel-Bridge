@@ -116,6 +116,49 @@ create table if not exists public.tasks (
   created_at   timestamptz default now()
 );
 
+-- ---------- ENQUIRIES (Europe hotel requests + Japan desk) ----------
+-- Mirrors frontend/src/lib/enquiriesStore.js. code = HB-EU-001 / HB-JP-001 / HB-JA-001
+create table if not exists public.enquiries (
+  id           uuid primary key default gen_random_uuid(),
+  code         text unique not null,
+  kind         text not null,             -- 'europe' | 'japan_group' | 'japan_agent'
+  title        text,                      -- requirement title / agency name
+  destination  text,
+  pax          integer,
+  rooms        integer,
+  nights       integer,
+  departures   integer,
+  period       text,                      -- travel dates / season
+  budget       text,
+  currency     text default 'EUR',
+  email        text,                      -- japan_agent only
+  source_code  text,                      -- japan_group: HB-JA code that sent it
+  status       text default 'open',
+  follow_up    date,
+  thread_url   text,
+  notes        text default '',
+  created_at   timestamptz default now(),
+  updated_at   timestamptz default now()
+);
+
+-- One row per hotel (Europe) or DMC (Japan) the enquiry was sent to.
+create table if not exists public.enquiry_contacts (
+  id          uuid primary key default gen_random_uuid(),
+  enquiry_id  uuid references public.enquiries(id) on delete cascade,
+  name        text not null,
+  email       text,
+  contact     text,
+  status      text default 'sent',        -- sent | followed_up | replied | quoted | negotiating | confirmed | declined
+  price       numeric,                    -- EUR/room/night (Europe) or per guest (Japan)
+  hotel_category text,
+  inclusions  text,
+  sent_at     date default current_date,
+  follow_up   date,
+  thread_url  text,
+  notes       text default '',
+  created_at  timestamptz default now()
+);
+
 -- ============================================================
 -- Row Level Security
 -- ============================================================
@@ -125,12 +168,14 @@ alter table public.bookings    enable row level security;
 alter table public.commissions enable row level security;
 alter table public.leads       enable row level security;
 alter table public.tasks       enable row level security;
+alter table public.enquiries   enable row level security;
+alter table public.enquiry_contacts enable row level security;
 
 -- Internal CRM tables: signed-in users only, full access.
 do $$
 declare t text;
 begin
-  foreach t in array array['hotels','operators','bookings','commissions','tasks']
+  foreach t in array array['hotels','operators','bookings','commissions','tasks','enquiries','enquiry_contacts']
   loop
     execute format(
       'create policy "auth full access" on public.%I
@@ -157,6 +202,7 @@ create index if not exists idx_bookings_operator on public.bookings(operator_id)
 create index if not exists idx_commissions_booking on public.commissions(booking_id);
 create index if not exists idx_leads_created     on public.leads(created_at desc);
 create index if not exists idx_tasks_due         on public.tasks(due_date);
+create index if not exists idx_enquiry_contacts  on public.enquiry_contacts(enquiry_id);
 
 -- Done. Next: Authentication → Add user (create your login),
 -- then send Ronak the Project URL + anon key to wire the frontend.
