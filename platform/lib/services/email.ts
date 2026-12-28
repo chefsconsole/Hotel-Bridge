@@ -3,6 +3,7 @@
  *   sent            — the provider accepted it
  *   failed          — the provider refused it (error kept)
  *   not_configured  — no provider, or not allowed from this environment
+ *   sent_elsewhere  — staff recorded an email sent outside the portal
  * Nothing is ever reported as sent unless the provider accepted it.
  *
  * Provider: Resend (https://resend.com) via its HTTP API, enabled by
@@ -15,7 +16,11 @@ import { isProduction, OFFICE_ADDRESS_LINE } from '@/lib/config';
 
 export type EmailInput = { to: string; toName?: string | null; subject: string; body: string; kind: string; relatedId?: string | null; replyTo?: string | null;
   /** Demo/sample accounts: record the email but never send it, so a demo never contacts a real hotel. */
-  demo?: boolean };
+  demo?: boolean;
+  /** false leaves "No middleman" out of the footer, for mail to DMCs and operators. */
+  tagline?: boolean;
+  /** The provider sends one email per key within 24 hours, however often it is asked. */
+  idempotencyKey?: string };
 export type EmailStatus = 'sent' | 'failed' | 'not_configured';
 
 export function emailConfigured(): { ok: boolean; reason: string | null } {
@@ -34,9 +39,9 @@ export async function sendEmail(db: Executor, e: EmailInput): Promise<{ status: 
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json', ...(e.idempotencyKey ? { 'Idempotency-Key': e.idempotencyKey } : {}) },
         body: JSON.stringify({
-          from: process.env.EMAIL_FROM, to: [e.to], subject: e.subject, text: e.body, html: toHtml(e.body),
+          from: process.env.EMAIL_FROM, to: [e.to], subject: e.subject, text: e.body, html: toHtml(e.body, { tagline: e.tagline }),
           ...(e.replyTo || process.env.EMAIL_REPLY_TO ? { reply_to: e.replyTo || process.env.EMAIL_REPLY_TO } : {}),
         }),
         signal: AbortSignal.timeout(10_000),
@@ -83,7 +88,7 @@ const GOLD = '#b8862e';
 const FONT = 'Verdana,Geneva,sans-serif';
 
 /** HotelBridge-branded HTML for every email: logo header, buttons for portal links, footer. */
-export function toHtml(text: string): string {
+export function toHtml(text: string, opts: { tagline?: boolean } = {}): string {
   const base = siteBase();
   /* Our own links become labelled buttons. Match any HotelBridge host rather
    * than just the configured base: links are built from APP_URL, which pointed
@@ -123,7 +128,7 @@ export function toHtml(text: string): string {
 <tr><td style="height:3px;background:${GOLD};font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="padding:30px 32px 14px;font-family:${FONT};font-size:14px;line-height:1.6;color:#222222;">${blocks.join('')}</td></tr>
 <tr><td style="padding:18px 32px 26px;border-top:1px solid #eee7d8;font-family:${FONT};font-size:11.5px;line-height:1.6;color:#7a7365;">
-  <strong style="color:${NAVY};">HotelBridge</strong> &middot; Hotels direct. No middleman.<br>
+  <strong style="color:${NAVY};">HotelBridge</strong>${opts.tagline === false ? '' : ' &middot; Hotels direct. No middleman.'}<br>
   <a href="mailto:info@hotelbridge.co" style="color:#7a7365;">info@hotelbridge.co</a> &middot; +91 70216 20577 &middot; <a href="${base}" style="color:#7a7365;">www.hotelbridge.co</a><br>
   ${OFFICE_ADDRESS_LINE}
 </td></tr>

@@ -32,7 +32,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: Promi
   };
   const pill = (on: boolean) =>
     `rounded-full px-3 py-1.5 text-[0.82rem] ${on ? 'bg-ink text-paper' : 'bg-surface text-muted ring-1 ring-line hover:text-ink'}`;
-  const STATUS: [string, string][] = [['all', 'All'], ['sent', 'Sent'], ['failed', 'Failed'], ['not_configured', 'Not sent']];
+  const STATUS: [string, string][] = [['all', 'All'], ['sent', 'Sent'], ['failed', 'Failed'], ['not_configured', 'Not sent'], ['sent_elsewhere', 'Sent outside portal']];
   return (
     <>
       <PageHeader eyebrow="Governance" title="Emails" description="Every email the system tried to send, and what really happened. Nothing counts as sent unless the email provider accepted it." />
@@ -74,7 +74,7 @@ export default async function EmailsPage({ searchParams }: { searchParams: Promi
                   <details><summary className="cursor-pointer">{m.subject}</summary><pre className="mt-2 max-h-72 overflow-auto rounded bg-mist p-3 text-[0.75rem] whitespace-pre-wrap">{m.body}</pre></details>
                 </td>
                 <td className="text-[0.8rem]">{m.kind.replace('_', ' ')}</td>
-                <td><Pill tone={m.status === 'sent' ? 'positive' : m.status === 'failed' ? 'negative' : 'pending'}>{m.status === 'not_configured' ? 'Not sent' : m.status}</Pill>{m.error && <p className="mt-1 max-w-48 text-[0.72rem] text-faint">{m.error}</p>}</td>
+                <td><Pill tone={m.status === 'sent' ? 'positive' : m.status === 'failed' ? 'negative' : 'pending'}>{m.status === 'not_configured' ? 'Not sent' : m.status === 'sent_elsewhere' ? 'Sent outside portal' : m.status}</Pill>{m.error && <p className="mt-1 max-w-48 text-[0.72rem] text-faint">{m.error}</p>}</td>
               </tr>
             ))}</tbody>
           </table>

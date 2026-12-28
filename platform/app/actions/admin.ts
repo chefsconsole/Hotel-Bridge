@@ -500,6 +500,23 @@ export async function testEmailAction(): Promise<ActionResult> {
   });
 }
 
+/** Write to DMCs and operators: one separate email each, or record mail already sent from elsewhere. */
+export async function supplierEmailAction(_: ActionResult | null, fd: FormData): Promise<ActionResult> {
+  return attempt(async () => {
+    const actor = await staff();
+    const { sendSupplierEmails } = await import('@/lib/services/supplier-emails');
+    const r = await sendSupplierEmails(await getDb(), actor, {
+      recipients: str(fd, 'recipients'), subject: str(fd, 'subject'), body: str(fd, 'body'),
+      allowRepeat: bool(fd, 'allowRepeat'), sentElsewhereOn: str(fd, 'op') === 'record' ? str(fd, 'sentElsewhereOn') : null,
+    });
+    revalidatePath('/admin/supplier-emails');
+    revalidatePath('/admin/emails');
+    if (r.recorded.length) return `Recorded ${r.recorded.length}. Nothing was sent.`;
+    if (r.notSent.length) return { ok: false, message: `Sent ${r.sent.length}. Not sent: ${r.notSent.join(', ')}. The reason is in the list below. Remove the ones that were sent before trying again.` };
+    return `Sent ${r.sent.length} separate email${r.sent.length === 1 ? '' : 's'}. Replies go to the HotelBridge inbox.`;
+  });
+}
+
 /** Group Desk board: move a card between open stages (drag and drop, or the card's "Move to" menu). */
 export async function moveGroupStageAction(enquiryId: string, status: string): Promise<ActionResult> {
   return attempt(async () => {
