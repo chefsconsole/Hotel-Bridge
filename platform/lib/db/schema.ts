@@ -890,7 +890,7 @@ export const outboundEmails = pgTable('outbound_emails', {
   body: text('body').notNull(),
   kind: text('kind').notNull(), // group_request | ...
   relatedId: uuid('related_id'),
-  status: text('status').notNull(), // sent | failed | not_configured
+  status: text('status').notNull(), // sent | failed | not_configured | sent_elsewhere
   provider: text('provider'),
   providerId: text('provider_id'),
   error: text('error'),

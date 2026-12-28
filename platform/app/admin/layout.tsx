@@ -48,6 +48,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     '/admin/commissions': ['admin', 'finance'],
     '/admin/partners': ['admin', 'sales'],
     '/admin/audit': ['admin', 'finance'],
+    '/admin/supplier-emails': ['admin', 'ops', 'sales'],
     '/admin/emails': ['admin', 'ops', 'sales'],
   };
   const all: NavItem[] = [
@@ -59,6 +60,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/bookings', label: 'Bookings', icon: 'bookings', section: 'Operations' },
     { href: '/admin/groups', label: 'Group Desk', icon: 'groups', section: 'Operations' },
     { href: '/admin/rate-requests', label: 'Best-rate requests', icon: 'spark', badge: deskTodo, section: 'Operations' },
+    { href: '/admin/supplier-emails', label: 'Supplier emails', icon: 'inbox', section: 'Operations' },
     { href: '/admin/support', label: 'Support', icon: 'support', section: 'Operations' },
     { href: '/admin/tasks', label: 'Tasks', icon: 'inbox', badge: dueTasks, section: 'Operations' },
     { href: '/admin/prospects', label: 'Hotel outreach', icon: 'inbox', section: 'Portfolio' },
